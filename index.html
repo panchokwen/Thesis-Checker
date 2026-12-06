@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Complete thesis management application for student submissions and adviser review at University of Antique">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Thesis Checker">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%230f172a' width='192' height='192'/><text x='50%' y='50%' font-size='120' font-family='Arial' fill='white' text-anchor='middle' dominant-baseline='middle'>📘</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%230f172a' width='192' height='192'/><text x='50%' y='50%' font-size='120' font-family='Arial' fill='white' text-anchor='middle' dominant-baseline='middle'>📘</text></svg>">
+    <title>Thesis Checker - University of Antique</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+    /* FIX: Preview Modal Close Button (Mobile) */\n#preview-modal {
+    padding: 10px;
+}
+
+#preview-modal .modal {
+    width: 100%;
+    max-width: 95%;
+    height: 90vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+#preview-modal .p-8 {
+    padding: 1rem !important;
+}
+
+#preview-frame {
+    width: 100%;
+    height: 65vh !important;
+}
+
+/* 🔥 CLOSE BUTTON FIX */
+#preview-modal button {
+    position: relative;
+    z-index: 9999;
+}
+
+/* EXTRA SAFE: Gawing fixed yung X button */
+#preview-modal .border-b button {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    z-index: 10000;
+    background: white;
+    border-radius: 50%;
+    padding: 5px 10px;
+}
+
+/* Responsive Modal sizing */
+@media (max-width: 768px) {
+    #preview-frame {
+        height: 60vh !important;
+    }
+
+    #preview-modal h3 {
+        font-size: 14px !important;
+        padding-right: 40px;
+    }
+
+    #preview-modal .px-8 {
+        padding: 1rem !important;
+    }
+
+    #preview-modal .py-6 {
+        padding: 0.75rem !important;
+    }
+
+    #upload-modal .p-8,
+    #feedback-modal .p-8,
+    #feedback-modal .px-8.pt-8 {
+        padding: 1rem !important;
+    }
+
+    #feedback-modal .mt-8 {
+        margin-top: 1rem !important;
+    }
+
+    #feedback-modal #score-input {
+        font-size: 2rem !important;
+        padding: 0.75rem !important;
+    }
+}
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap');
+    
+    * { 
+        font-family: 'Inter', system_ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+    .header-font { font-family: 'Roboto', sans-serif; }
+    
+    html { font-size: 16px; }
+    @media (max-width: 768px) {
+        html { font-size: 14px; }
+    }
+    @media (max-width: 480px) {
+        html { font-size: 13px; }
+    }
+    
+    .login-bg { background: linear-gradient(135deg, #0f172a 0%, #1e40af 100%); }
+    .dashboard-header { background: #0f172a; }
+    
+    .modal { animation: modalPop 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    @keyframes modalPop {
+        from { opacity: 0; transform: scale(0.95); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    /* ==================== STUDENT DASHBOARD - CLICKABLE CARDS ==================== */
+    .submission-card {
+        transition: all 0.3s ease;
+        border: 1px solid #e2e8f0;
+    }
+    .submission-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        border-color: #3b82f6;
+    }
+
+    /* Mobile optimizations for line clamp */
+    .line-clamp-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .line-clamp-3 {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    /* Mobile link and button styling */
+    a, button {
+        -webkit-tap-highlight-color: transparent;
+    }
+    button:active {
+        opacity: 0.9;
+    }
+
+    /* Ensure proper spacing */
+    .gap-6 { gap: 1.5rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-2 { gap: 0.5rem; }
+
+    /* Modal backdrop touch optimization */
+    .fixed.inset-0.bg-black {
+        z-index: 9998;
+    }
+
+    /* ==================== ADMIN DASHBOARD - ORIGINAL TABLE ==================== */
+    .table-row {
+        transition: all 0.2s ease;
+    }
+    .table-row:hover {
+        background-color: #f1f5f9 !important;
+        cursor: pointer;
+    }
+
+    /* Long Feedback Fix - Auto Newline */
+    .feedback-text {
+        white-space: pre-wrap !important;
+        word-break: break-word !important;
+        overflow-wrap: break-word !important;
+        line-height: 1.7;
+    }
+
+    /* Mobile Responsiveness Fix */
+    @media (max-width: 768px) {
+        * {
+            -webkit-text-size-adjust: 100%;
+        }
+        .max-w-7xl {
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+        }
+        .px-8, .px-6 {
+            padding-left: 0.75rem !important;
+            padding-right: 0.75rem !important;
+        }
+        .py-12, .py-8, .py-6 {
+            padding-top: 1rem !important;
+            padding-bottom: 1rem !important;
+        }
+        .submission-card {
+            padding: 1rem !important;
+        }
+        table {
+            font-size: 14px;
+        }
+        th, td {
+            padding: 12px 10px !important;
+        }
+        .text-4xl {
+            font-size: 1.8rem !important;
+        }
+        .text-3xl {
+            font-size: 1.5rem !important;
+        }
+        .text-2xl {
+            font-size: 1.25rem !important;
+        }
+        .text-lg {
+            font-size: 1rem !important;
+        }
+        .text-sm {
+            font-size: 0.875rem !important;
+        }
+        button, input, select, textarea {
+            font-size: 16px !important; /* Prevent zoom on iOS */
+            min-height: 44px !important; /* Touch-friendly size */
+        }
+        input[type="text"], input[type="password"], input[type="number"], select, textarea {
+            padding: 12px !important;
+        }
+        button {
+            padding: 12px 16px !important;
+        }
+
+        /* Dashboard header mobile optimization */
+        .dashboard-header {
+            padding: 1rem 0.75rem !important;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .dashboard-header h1 {
+            font-size: 1.5rem !important;
+        }
+        .dashboard-header p {
+            font-size: 0.75rem !important;
+        }
+        .dashboard-header button {
+            font-size: 0.875rem !important;
+            padding: 8px 12px !important;
+        }
+
+        /* Student Dashboard Mobile Optimization */
+        #student-dashboard h2 {
+            font-size: 1.75rem !important;
+            margin-bottom: 0.5rem;
+        }
+        #student-dashboard p {
+            font-size: 0.875rem !important;
+        }
+        #student-dashboard .flex.items-center.gap-6 {
+            flex-direction: column;
+            gap: 0.5rem;
+            align-items: flex-end;
+        }
+        #student-dashboard .text-right {
+            text-align: center;
+        }
+        #student-cards {
+            grid-template-columns: 1fr !important;
+            gap: 1rem;
+        }
+        .submission-card h3 {
+            font-size: 1rem !important;
+            line-height: 1.3;
+        }
+        .submission-card .text-sm {
+            font-size: 0.8rem !important;
+        }
+        .submission-card .text-3xl {
+            font-size: 2rem !important;
+        }
+        .submission-card button {
+            font-size: 0.875rem !important;
+            padding: 10px 12px !important;
+            min-height: 40px;
+        }
+
+        /* Modal Mobile Optimization */
+        .modal {
+            margin: 1rem !important;
+            max-width: 95vw !important;
+        }
+        #upload-modal .bg-white, #preview-modal .bg-white, #feedback-modal .bg-white, #detail-modal .bg-white {
+            margin: 1rem;
+            width: calc(100vw - 2rem);
+            max-width: calc(100vw - 2rem);
+        }
+        .px-8.pt-8 {
+            padding: 1rem !important;
+        }
+        .px-8.py-6 {
+            padding: 0.75rem !important;
+        }
+        .p-8 {
+            padding: 1rem !important;
+        }
+        .border-2.border-dashed {
+            padding: 2rem !important;
+        }
+        .border-2.border-dashed i {
+            font-size: 3rem !important;
+        }
+        #preview-frame {
+            height: 50vh !important;
+        }
+        textarea {
+            min-height: 120px !important;
+        }
+
+        /* Detail Modal Mobile Optimization */
+        #detail-modal .grid.grid-cols-2 {
+            grid-template-columns: 1fr !important;
+            gap: 1rem !important;
+        }
+        #detail-modal #detail-thesis-title {
+            font-size: 1.1rem !important;
+            line-height: 1.4;
+        }
+        #detail-modal #detail-score {
+            font-size: 2.5rem !important;
+        }
+
+        /* Form Optimization */
+        .space-y-6 > * {
+            margin-bottom: 1rem !important;
+        }
+        label {
+            font-size: 0.875rem !important;
+            margin-bottom: 0.5rem !important;
+        }
+        .grid.grid-cols-2 {
+            grid-template-columns: 1fr 1fr !important;
+            gap: 0.5rem !important;
+        }
+        input[type="text"], input[type="password"], input[type="number"], select, textarea {
+            border-radius: 12px !important;
+            font-size: 16px !important;
+        }
+
+        /* Search Bar Mobile Optimization */
+        .relative.w-96 {
+            width: 100% !important;
+            margin-top: 0.5rem;
+        }
+        #admin-search {
+            font-size: 16px !important;
+        }
+
+        /* Admin Dashboard Mobile Responsiveness */
+        #admin-dashboard .max-w-7xl {
+            padding-left: 0.25rem !important;
+            padding-right: 0.25rem !important;
+        }
+        #admin-dashboard .px-8 {
+            padding-left: 0.25rem !important;
+            padding-right: 0.25rem !important;
+        }
+        #admin-dashboard .py-12 {
+            padding-top: 0.5rem !important;
+            padding-bottom: 0.5rem !important;
+        }
+        #admin-dashboard .w-96 {
+            width: 100% !important;
+            margin-top: 0.5rem;
+        }
+        #admin-dashboard .flex.justify-between.items-center.mb-10 {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        #admin-dashboard .bg-white.rounded-3xl.shadow.overflow-hidden {
+            overflow-x: visible !important; /* Remove horizontal scroll */
+        }
+        #admin-dashboard table {
+            min-width: auto !important; /* Allow table to shrink */
+            font-size: 10px;
+            table-layout: auto; /* Allow flexible column widths */
+            width: 100%;
+        }
+        #admin-dashboard th, #admin-dashboard td {
+            padding: 4px 2px !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 10px;
+        }
+        #admin-dashboard th {
+            font-size: 9px;
+            font-weight: 600;
+        }
+        #admin-dashboard td {
+            font-size: 10px;
+        }
+        #admin-dashboard .text-4xl {
+            font-size: 1rem !important;
+        }
+        #admin-dashboard .dashboard-header {
+            padding-left: 0.5rem !important;
+            padding-right: 0.5rem !important;
+        }
+        #admin-dashboard .dashboard-header .flex.items-center.justify-between {
+            flex-wrap: wrap;
+            gap: 0.25rem;
+        }
+        #admin-dashboard .dashboard-header h1 {
+            font-size: 1.25rem !important;
+        }
+        #admin-dashboard .dashboard-header p {
+            font-size: 0.625rem !important;
+        }
+
+        /* Action buttons mobile optimization */
+        #admin-dashboard td.px-8.py-6.text-center {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            align-items: center;
+            padding: 0.5rem !important;
+        }
+        #admin-dashboard td.px-8.py-6.text-center button {
+            width: 100%;
+            padding: 8px !important;
+            font-size: 11px !important;
+            min-height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+        }
+        #admin-dashboard td.px-8.py-6.text-center button i {
+            font-size: 10px;
+        }
+        #admin-dashboard td.px-8.py-6.text-center button.bg-blue-700 {
+            background: #1e40af !important;
+            color: white;
+            border-radius: 8px;
+        }
+        #admin-dashboard td.px-8.py-6.text-center button.text-blue-600 {
+            background: #eff6ff;
+            color: #1e40af;
+            border-radius: 8px;
+            border: 1px solid #bfdbfe;
+        }
+        #admin-dashboard td.px-8.py-6.text-center button.text-red-500 {
+            background: #fef2f2;
+            color: #dc2626;
+            border-radius: 8px;
+            border: 1px solid #fecaca;
+        }
+
+        /* Hide preview icon text on small screens, show only icon */
+        @media (max-width: 480px) {
+            #admin-dashboard td.px-8.py-6.text-center button.text-blue-600::after {
+                content: ' View';
+            }
+            #admin-dashboard td.px-8.py-6.text-center button.text-red-500::after {
+                content: ' Delete';
+            }
+        }
+        #admin-dashboard th:nth-child(2), #admin-dashboard td:nth-child(2) { /* Section */
+            min-width: 50px;
+            max-width: 50px;
+        }
+        #admin-dashboard th:nth-child(3), #admin-dashboard td:nth-child(3) { /* Institute */
+            min-width: 45px;
+            max-width: 45px;
+        }
+        #admin-dashboard th:nth-child(4), #admin-dashboard td:nth-child(4) { /* Thesis Title */
+            min-width: 80px;
+            max-width: 80px;
+        }
+        #admin-dashboard th:nth-child(5), #admin-dashboard td:nth-child(5) { /* Date */
+            min-width: 55px;
+            max-width: 55px;
+        }
+        #admin-dashboard th:nth-child(6), #admin-dashboard td:nth-child(6) { /* Score */
+            min-width: 35px;
+            max-width: 35px;
+            text-align: center;
+        }
+        #admin-dashboard th:nth-child(7), #admin-dashboard td:nth-child(7) { /* Actions */
+            min-width: 70px;
+            max-width: 70px;
+            text-align: center;
+        }
+
+        /* Action buttons styling for mobile */
+        #admin-dashboard td[style*="flex-direction: column"] {
+            min-width: auto !important;
+            max-width: none !important;
+        }
+        #admin-dashboard td[style*="flex-direction: column"] button {
+            transition: all 0.2s ease;
+        }
+        #admin-dashboard td[style*="flex-direction: column"] button:active {
+            transform: scale(0.95);
+            opacity: 0.8;
+        }
+    }
+
+    /* Extra small screens */
+    @media (max-width: 480px) {
+        #admin-dashboard table {
+            font-size: 9px;
+        }
+        #admin-dashboard th, #admin-dashboard td {
+            padding: 3px 2px !important;
+        }
+        #admin-dashboard th {
+            font-size: 8px;
+        }
+        #admin-dashboard td {
+            font-size: 9px;
+        }
+        #admin-dashboard .text-4xl {
+            font-size: 0.875rem !important;
+        }
+        #admin-dashboard .dashboard-header h1 {
+            font-size: 1rem !important;
+        }
+
+        /* Adjust column widths for very small screens */
+        #admin-dashboard th:nth-child(1), #admin-dashboard td:nth-child(1) { /* Student Name */
+            min-width: 50px;
+            max-width: 50px;
+        }
+        #admin-dashboard th:nth-child(4), #admin-dashboard td:nth-child(4) { /* Thesis Title */
+            min-width: 65px;
+            max-width: 65px;
+        }
+        #admin-dashboard th:nth-child(5), #admin-dashboard td:nth-child(5) { /* Date */
+            min-width: 45px;
+            max-width: 45px;
+        }
+        #admin-dashboard th:nth-child(7), #admin-dashboard td:nth-child(7) { /* Actions */
+            min-width: 60px;
+            max-width: 60px;
+        }
+
+        /* Optimize action buttons for very small screens */
+        #admin-dashboard td[style*="flex-direction: column"] button {
+            font-size: 10px !important;
+            padding: 6px !important;
+            min-height: 32px !important;
+            gap: 0.2rem !important;
+        }
+        #admin-dashboard td[style*="flex-direction: column"] button i {
+            font-size: 9px !important;
+        }
+
+        /* Extra mobile optimization for very small phones */
+        .dashboard-header {
+            padding: 0.75rem 0.5rem !important;
+        }
+        .dashboard-header h1 {
+            font-size: 1.25rem !important;
+        }
+        .dashboard-header .w-12.h-12 {
+            width: 2rem !important;
+            height: 2rem !important;
+            font-size: 1.5rem !important;
+        }
+        #student-dashboard h2 {
+            font-size: 1.5rem !important;
+        }
+        .flex.justify-end.mb-8 button {
+            font-size: 0.875rem !important;
+            padding: 10px 12px !important;
+        }
+        .flex.justify-end.mb-8 i {
+            font-size: 0.875rem !important;
+        }
+    }
+
+    /* Login Page Mobile Optimization */
+    @media (max-width: 768px) {
+        #auth-page .max-w-md {
+            max-width: 90vw !important;
+            margin: 1rem;
+        }
+        #auth-page .px-12.py-16 {
+            padding: 2rem 1.5rem !important;
+        }
+        #auth-page .w-20.h-20 {
+            width: 4rem !important;
+            height: 4rem !important;
+            font-size: 2rem !important;
+        }
+        #auth-page .text-4xl {
+            font-size: 1.75rem !important;
+        }
+        #auth-page .text-lg {
+            font-size: 0.875rem !important;
+        }
+        #auth-page .p-10 {
+            padding: 1.5rem !important;
+        }
+        #auth-page .flex.border-b button {
+            font-size: 0.9rem !important;
+            padding: 0.75rem !important;
+        }
+        #auth-page .space-y-6 > * + * {
+            margin-top: 1rem !important;
+        }
+    }
+
+    /* Medium screens (tablets) */
+    @media (max-width: 1024px) and (min-width: 769px) {
+        #admin-dashboard .w-96 {
+            width: 80% !important;
+        }
+        #admin-dashboard table {
+            font-size: 13px;
+        }
+        #admin-dashboard th, #admin-dashboard td {
+            padding: 10px 8px !important;
+        }
+
+        /* Action buttons for tablets */
+        #admin-dashboard td[style*="flex-direction: column"] button {
+            font-size: 12px !important;
+            padding: 8px !important;
+            min-height: 36px !important;
+        }
+        #admin-dashboard td[style*="flex-direction: column"] button i {
+            font-size: 11px !important;
+        }
+    }
+
+    /* Desktop and larger screens */
+    @media (min-width: 1025px) {
+        #admin-dashboard table {
+            font-size: 14px;
+        }
+        #admin-dashboard th, #admin-dashboard td {
+            padding: 12px 8px !important;
+        }
+    }
+</style>
+</head>
+<body class="bg-slate-50">
+
+    <!-- AUTH PAGE -->
+    <div id="auth-page" class="min-h-screen login-bg flex items-center justify-center px-4">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden">
+            <div class="dashboard-header px-12 py-16 text-center text-white">
+                <div class="mx-auto w-20 h-20 bg-white rounded-3xl flex items-center justify-center text-5xl mb-6 shadow-inner">📘</div>
+                <h1 class="header-font text-4xl font-bold tracking-tight">Thesis Checker</h1>
+                <p class="text-blue-200 mt-3 text-lg">University of Antique Hamtic Campus</p>
+            </div>
+
+            <div class="p-10">
+                <div class="flex border-b mb-8">
+                    <button onclick="switchTab(0)" id="tab-login" class="flex-1 py-4 font-semibold text-lg border-b-2 border-blue-700 text-blue-700">Log In</button>
+                    <button onclick="switchTab(1)" id="tab-register" class="flex-1 py-4 font-semibold text-lg text-gray-500">Create Account</button>
+                </div>
+
+                <!-- Login Form -->
+                <div id="login-form-container">
+                    <form id="login-form" class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                            <input id="login-username" type="text" required class="w-full px-6 py-4 border border-gray-300 rounded-2xl focus:border-blue-700 outline-none text-base">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                            <input id="login-password" type="password" required class="w-full px-6 py-4 border border-gray-300 rounded-2xl focus:border-blue-700 outline-none text-base">
+                        </div>
+                        <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white py-4 rounded-2xl font-semibold text-lg shadow-md transition-all">Sign In</button>
+                    </form>
+                </div>
+
+                <!-- Register Form -->
+                <div id="register-form-container" class="hidden">
+                    <form id="register-form" class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                            <input id="reg-name" type="text" required class="w-full px-6 py-4 border border-gray-300 rounded-2xl focus:border-blue-700 outline-none" placeholder="Rico S. Barla-an">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Section</label>
+                                <select id="reg-section" required class="w-full px-6 py-4 border border-gray-300 rounded-2xl focus:border-blue-700 outline-none">
+                                    <option value="">Select Section</option>
+                                    <option value="BSCS 3A">BSCS 3A</option>
+                                    <option value="BSCS 3B">BSCS 3B</option>
+                                    <option value="BSCS 3C">BSCS 3C</option>
+                                    <option value="BSCS 3D">BSCS 3D</option>
+                                    <option value="BSCS 3E">BSCS 3E</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Institute</label>
+                                <select id="reg-institute" required class="w-full px-6 py-4 border border-gray-300 rounded-2xl focus:border-blue-700 outline-none">
+                                    <option value="">Select Institute</option>
+                                    <option value="SWE">SWE (Software Engineering)</option>
+                                    <option value="INS">INS</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                            <input id="reg-username" type="text" required class="w-full px-6 py-4 border border-gray-300 rounded-2xl focus:border-blue-700 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                            <input id="reg-password" type="password" required class="w-full px-6 py-4 border border-gray-300 rounded-2xl focus:border-blue-700 outline-none">
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-2xl font-semibold text-lg">Create Student Account</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STUDENT DASHBOARD - CLICKABLE CARDS -->
+    <div id="student-dashboard" class="hidden min-h-screen bg-slate-50">
+        <div class="dashboard-header text-white px-8 py-6 flex items-center justify-between sticky top-0 z-50 shadow-md">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-white rounded-3xl flex items-center justify-center text-4xl">📘</div>
+                <div>
+                    <h1 class="header-font text-3xl font-bold">Thesis Checker</h1>
+                    <p class="text-blue-200 text-sm -mt-1">Student Portal</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-6">
+                <div class="text-right">
+                    <p id="student-name-display" class="font-semibold text-lg"></p>
+                    <p id="student-section-display" class="text-blue-200 text-sm"></p>
+                </div>
+                <button onclick="logout()" class="flex items-center gap-2 px-6 py-3 bg-white/10 hover:bg-white/20 rounded-3xl text-sm font-medium transition-all">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-8 py-12">
+            <div class="mb-10">
+                <h2 class="text-4xl font-semibold text-slate-800">Welcome, <span id="student-greeting" class="text-blue-700"></span>!</h2>
+                <p class="text-slate-500 mt-2">Submit and track your thesis progress</p>
+            </div>
+            <div class="flex justify-end mb-8">
+                <button onclick="showUploadModal()" class="flex items-center gap-3 bg-blue-700 hover:bg-blue-800 text-white px-8 py-4 rounded-3xl font-semibold shadow-lg transition-all">
+                    <i class="fas fa-upload"></i> Submit New Thesis
+                </button>
+            </div>
+
+            <!-- Clickable Cards -->
+            <div id="student-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+    </div>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="admin-dashboard" class="hidden min-h-screen bg-slate-50">
+        <div class="dashboard-header text-white px-8 py-6 flex items-center justify-between sticky top-0 z-50 shadow-md">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 bg-white rounded-3xl flex items-center justify-center text-4xl">📘</div>
+                <div>
+                    <h1 class="header-font text-3xl font-bold">Thesis Checker</h1>
+                    <p class="text-blue-200 text-sm -mt-1">Adviser Portal</p>
+                </div>
+            </div>
+            <button onclick="logout()" class="flex items-center gap-2 px-6 py-3 bg-white/10 hover:bg-white/20 rounded-3xl text-sm font-medium">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+        <div class="max-w-7xl mx-auto px-8 py-12">
+            <div class="flex justify-between items-center mb-10">
+                <h2 class="text-4xl font-semibold text-slate-800">All Thesis Submissions</h2>
+                <div class="relative w-96">
+                    <input id="admin-search" type="text" placeholder="Search student or thesis title..." onkeyup="filterAdminTable()" 
+                           class="w-full px-6 py-4 pl-14 border border-slate-300 rounded-3xl focus:border-blue-700 outline-none">
+                    <i class="fas fa-search absolute left-6 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                </div>
+            </div>
+            <div class="bg-white rounded-3xl shadow overflow-hidden">
+                <table class="w-full">
+                    <thead>
+                        <tr class="bg-slate-50">
+                            <th class="px-8 py-5 text-left font-medium text-slate-600">Student Name</th>
+                            <th class="px-8 py-5 text-left font-medium text-slate-600">Section</th>
+                            <th class="px-8 py-5 text-left font-medium text-slate-600">Institute</th>
+                            <th class="px-8 py-5 text-left font-medium text-slate-600">Thesis Title</th>
+                            <th class="px-8 py-5 text-left font-medium text-slate-600">Date</th>
+                            <th class="px-8 py-5 text-center font-medium text-slate-600">Score</th>
+                            <th class="px-8 py-5 text-center font-medium text-slate-600">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-table" class="divide-y"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- DETAIL MODAL - Full Submission Details -->
+    <div id="detail-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-[9999]">
+        <div class="bg-white rounded-3xl w-full max-w-2xl mx-4 modal overflow-hidden">
+            <div class="px-8 py-6 border-b bg-slate-50 flex justify-between items-center">
+                <h3 class="font-semibold text-xl text-slate-800">Submission Details</h3>
+                <button onclick="closeDetailModal()" class="text-4xl leading-none text-slate-400 hover:text-slate-600">×</button>
+            </div>
+            <div class="p-8 max-h-[70vh] overflow-y-auto">
+                <!-- Student Information Section -->
+                <div class="mb-8 pb-8 border-b">
+                    <h4 class="text-sm font-semibold text-slate-600 uppercase tracking-wide mb-4">Student Information</h4>
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <p class="text-xs text-slate-500 mb-1">Student Name</p>
+                            <p id="detail-student-name" class="text-lg font-semibold text-slate-800"></p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 mb-1">Section</p>
+                            <p id="detail-section" class="text-lg font-semibold text-slate-800"></p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 mb-1">Institute</p>
+                            <p id="detail-institute" class="text-lg font-semibold text-slate-800"></p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 mb-1">Submission Date</p>
+                            <p id="detail-date" class="text-lg font-semibold text-slate-800"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thesis Title Section -->
+                <div class="mb-8 pb-8 border-b">
+                    <p class="text-xs text-slate-500 mb-2 uppercase tracking-wide font-semibold">Thesis Title</p>
+                    <p id="detail-thesis-title" class="text-xl font-semibold text-slate-800 leading-relaxed"></p>
+                </div>
+
+                <!-- Score Section -->
+                <div class="mb-8 pb-8 border-b">
+                    <p class="text-xs text-slate-500 mb-3 uppercase tracking-wide font-semibold">Score</p>
+                    <div id="detail-score" class="text-5xl font-bold text-emerald-600"></div>
+                </div>
+
+                <!-- Feedback Section -->
+                <div class="mb-8">
+                    <p class="text-xs text-slate-500 mb-3 uppercase tracking-wide font-semibold">Adviser's Feedback</p>
+                    <div id="detail-feedback" class="feedback-text bg-slate-50 p-6 rounded-2xl text-slate-700 leading-relaxed min-h-[150px]"></div>
+                </div>
+
+                <!-- View PDF Button -->
+                <div id="view-pdf-section" class="text-center">
+                    <button onclick="viewPDF(${index})" class="bg-red-600 hover:bg-red-700 text-white px-8 py-4 rounded-3xl font-semibold shadow-lg transition-all">
+                        <i class="fas fa-file-pdf mr-2"></i> View PDF File
+                    </button>
+                </div>
+            </div>
+            <div class="px-8 py-6 border-t bg-slate-50 text-right">
+                <button onclick="closeDetailModal()" class="px-10 py-3 bg-slate-200 hover:bg-slate-300 rounded-3xl font-medium">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- UPLOAD MODAL -->
+    <div id="upload-modal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+        <div class="bg-white rounded-3xl max-w-lg w-full mx-4 modal">
+            <div class="px-8 pt-8 pb-6">
+                <h3 class="text-2xl font-semibold text-slate-800">Submit Your Thesis</h3>
+                <input type="file" id="file-input" accept=".pdf,.doc,.docx" class="hidden">
+                <div onclick="document.getElementById('file-input').click()" class="mt-8 border-2 border-dashed border-slate-300 hover:border-blue-700 rounded-3xl p-12 text-center cursor-pointer transition-colors">
+                    <i class="fas fa-cloud-upload-alt text-6xl text-slate-300 mb-4"></i>
+                    <p class="font-medium text-slate-600">Click or drop your thesis file here</p>
+                    <p id="selected-file" class="text-sm text-slate-400 mt-3"></p>
+                </div>
+                <div class="mt-8">
+                    <label class="block text-sm font-medium text-slate-600 mb-2">Thesis Title</label>
+                    <input id="thesis-title" type="text" class="w-full px-6 py-4 border border-slate-300 rounded-2xl focus:border-blue-700 outline-none" placeholder="e.g. Development of Mobile-Based Thesis Management System">
+                </div>
+            </div>
+            <div class="p-8 border-t flex gap-4">
+                <button onclick="hideUploadModal()" class="flex-1 py-4 text-slate-600 font-medium">Cancel</button>
+                <button onclick="submitThesis()" class="flex-1 bg-blue-700 text-white py-4 rounded-3xl font-semibold">Submit Thesis</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PREVIEW MODAL -->
+    <div id="preview-modal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-[9999]">
+        <div class="bg-white rounded-3xl w-full max-w-6xl mx-6 modal overflow-hidden">
+            <div class="px-8 py-6 border-b flex justify-between items-center bg-slate-50">
+                <h3 id="preview-title" class="font-semibold text-xl text-slate-800"></h3>
+                <button onclick="closePreview()" class="text-4xl leading-none text-slate-400 hover:text-slate-600">×</button>
+            </div>
+            <div class="p-8 bg-white">
+                <iframe id="preview-frame" class="w-full h-[720px] border rounded-2xl"></iframe>
+            </div>
+            <div class="px-8 py-6 border-t bg-slate-50 text-right">
+                <button onclick="closePreview()" class="px-10 py-3 bg-slate-200 hover:bg-slate-300 rounded-3xl font-medium">Close Preview</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FEEDBACK MODAL (Admin) -->
+    <div id="feedback-modal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+        <div class="bg-white rounded-3xl max-w-lg w-full mx-4 modal">
+            <div class="px-8 pt-8">
+                <h3 class="text-2xl font-semibold">Provide Feedback & Score</h3>
+                <p id="modal-student-info" class="text-slate-500 mt-1"></p>
+                <div class="mt-8">
+                    <label class="block text-sm font-medium mb-2">Feedback / Comments</label>
+                    <textarea id="feedback-text" rows="6" class="w-full px-6 py-4 border border-slate-300 rounded-3xl resize-none focus:border-blue-700 outline-none" placeholder="Write your comments and suggestions here..."></textarea>
+                </div>
+                <div class="mt-6">
+                    <label class="block text-sm font-medium mb-2">Score (0 - 100)</label>
+                    <input id="score-input" type="number" min="0" max="100" value="85" class="w-32 text-center text-4xl font-semibold border border-slate-300 rounded-3xl py-4 focus:border-blue-700 outline-none">
+                </div>
+            </div>
+            <div class="p-8 border-t flex gap-4">
+                <button onclick="hideFeedbackModal()" class="flex-1 py-4 text-slate-600 font-medium">Cancel</button>
+                <button onclick="saveFeedback()" class="flex-1 bg-emerald-600 text-white py-4 rounded-3xl font-semibold">Save Feedback & Score</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let users = JSON.parse(localStorage.getItem('thesis_users')) || [];
+        let submissions = JSON.parse(localStorage.getItem('thesis_submissions')) || [];
+
+        function saveData() {
+            localStorage.setItem('thesis_users', JSON.stringify(users));
+            localStorage.setItem('thesis_submissions', JSON.stringify(submissions));
+        }
+
+        function switchTab(tab) {
+            document.getElementById('login-form-container').classList.toggle('hidden', tab === 1);
+            document.getElementById('register-form-container').classList.toggle('hidden', tab === 0);
+            document.getElementById('tab-login').classList.toggle('border-b-2 border-blue-700 text-blue-700', tab === 0);
+            document.getElementById('tab-register').classList.toggle('border-b-2 border-blue-700 text-blue-700', tab === 1);
+        }
+
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value.trim();
+            const user = users.find(u => u.username === username && u.password === password);
+            if (!user) return alert("Invalid username or password!");
+            currentUser = user;
+            document.getElementById('auth-page').classList.add('hidden');
+            if (user.role === "admin") {
+                document.getElementById('admin-dashboard').classList.remove('hidden');
+                renderAdminDashboard();
+            } else {
+                document.getElementById('student-dashboard').classList.remove('hidden');
+                renderStudentDashboard();
+            }
+        });
+
+        document.getElementById('register-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const section = document.getElementById('reg-section').value;
+            const institute = document.getElementById('reg-institute').value;
+            const username = document.getElementById('reg-username').value.trim();
+            const password = document.getElementById('reg-password').value.trim();
+            if (!name || !section || !institute || !username || !password) return alert("Please fill all fields!");
+            if (users.find(u => u.username === username)) return alert("Username already exists!");
+            users.push({ username, password, role: "student", name, section, institute });
+            saveData();
+            alert("✅ Student account created successfully!");
+            switchTab(0);
+            document.getElementById('register-form').reset();
+        });
+
+        function renderStudentDashboard() {
+            document.getElementById('student-name-display').textContent = currentUser.name;
+            document.getElementById('student-section-display').innerHTML = `${currentUser.section} • <span class="font-medium">${currentUser.institute}</span>`;
+            document.getElementById('student-greeting').textContent = currentUser.name.split(" ")[0];
+
+            const mySubs = submissions.filter(s => s.studentUsername === currentUser.username);
+            const container = document.getElementById('student-cards');
+            container.innerHTML = '';
+
+            if (mySubs.length === 0) {
+                container.innerHTML = `<div class="col-span-3 text-center py-20 text-slate-400">No submissions yet. Submit your first thesis.</div>`;
+                return;
+            }
+
+            mySubs.forEach(sub => {
+                const index = submissions.findIndex(s => s.id === sub.id);
+                const card = document.createElement('div');
+                card.className = "submission-card bg-white rounded-3xl shadow p-6 cursor-pointer";
+                card.innerHTML = `
+                    <h3 class="font-semibold text-lg mb-3 line-clamp-2">${sub.title}</h3>
+                    <p class="text-sm text-slate-500 mb-4">${sub.date}</p>
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="text-sm">Score</span>
+                        <span class="text-3xl font-bold ${sub.score ? 'text-emerald-600' : 'text-slate-300'}">${sub.score || '—'}</span>
+                    </div>
+                    <div class="text-sm text-slate-600 line-clamp-3 min-h-[70px]">
+                        ${sub.feedback ? sub.feedback : '<span class="text-amber-500">Waiting for adviser feedback...</span>'}
+                    </div>
+                    <div class="mt-6 pt-4 border-t flex gap-3">
+                        <button onclick="event.stopImmediatePropagation(); previewFile(${JSON.stringify(sub).replace(/"/g, '&quot;')});" 
+                                class="flex-1 py-3 text-blue-600 hover:bg-blue-50 rounded-2xl text-sm font-medium border">Preview</button>
+                        <button onclick="event.stopImmediatePropagation(); showDetailModal(${index});" 
+                                class="flex-1 py-3 bg-blue-700 text-white hover:bg-blue-800 rounded-2xl text-sm font-medium">View Feedback</button>
+                    </div>
+                `;
+                card.onclick = () => showDetailModal(index);
+                container.appendChild(card);
+            });
+        }
+
+        function showDetailModal(index) {
+            const sub = submissions[index];
+            document.getElementById('detail-student-name').textContent = sub.studentName;
+            document.getElementById('detail-section').textContent = sub.section;
+            document.getElementById('detail-institute').textContent = sub.institute;
+            document.getElementById('detail-date').textContent = sub.date;
+            document.getElementById('detail-thesis-title').textContent = sub.title;
+            document.getElementById('detail-score').innerHTML = sub.score ? `${sub.score}<span class="text-2xl text-slate-400">/100</span>` : 'Not yet scored';
+            document.getElementById('detail-feedback').textContent = sub.feedback || "No feedback received yet from your adviser.";
+            
+            // Show PDF button if file data exists
+            const pdfSection = document.getElementById('view-pdf-section');
+            if (sub.fileData) {
+                pdfSection.innerHTML = `
+                    <button onclick="viewPDF(${index})" class="bg-red-600 hover:bg-red-700 text-white px-8 py-4 rounded-3xl font-semibold shadow-lg transition-all">
+                        <i class="fas fa-file-pdf mr-2"></i> View PDF File
+                    </button>
+                `;
+                pdfSection.style.display = 'block';
+            } else {
+                pdfSection.style.display = 'none';
+            }
+            
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+        }
+
+        function previewFile(sub) {
+            if (!sub.fileData) {
+                alert("File data not available for this submission.");
+                return;
+            }
+            
+            try {
+                // Always open PDF with phone's native viewer
+                const byteString = atob(sub.fileData.split(',')[1]);
+                const mimeString = sub.fileData.split(',')[0].split(':')[1].split(';')[0];
+                const ab = new ArrayBuffer(byteString.length);
+                const ia = new Uint8Array(ab);
+                for (let i = 0; i < byteString.length; i++) {
+                    ia[i] = byteString.charCodeAt(i);
+                }
+                const blob = new Blob([ab], { type: mimeString });
+                const url = URL.createObjectURL(blob);
+                
+                // For mobile/phone devices, always open with native viewer
+                const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+                if (isMobile) {
+                    // On mobile, open directly with the device's default PDF viewer
+                    window.location.href = url;
+                } else {
+                    // On desktop, open in new tab
+                    window.open(url, '_blank');
+                }
+            } catch (error) {
+                console.error("Error opening PDF:", error);
+                alert("Error opening PDF. Please try again.");
+            }
+        }
+
+        function closePreview() { 
+            document.getElementById('preview-modal').classList.add('hidden'); 
+        }
+
+        function viewPDF(index) {
+            const sub = submissions[index];
+            if (!sub.fileData) {
+                alert("File data not available for this submission.");
+                return;
+            }
+            // Create a blob from the base64 data
+            const byteString = atob(sub.fileData.split(',')[1]);
+            const mimeString = sub.fileData.split(',')[0].split(':')[1].split(';')[0];
+            const ab = new ArrayBuffer(byteString.length);
+            const ia = new Uint8Array(ab);
+            for (let i = 0; i < byteString.length; i++) {
+                ia[i] = byteString.charCodeAt(i);
+            }
+            const blob = new Blob([ab], { type: mimeString });
+            const url = URL.createObjectURL(blob);
+            // Open in new window/tab, which will use phone's PDF viewer
+            window.open(url, '_blank');
+        }
+
+        let currentFile = null;
+        function showUploadModal() {
+            currentFile = null;
+            document.getElementById('selected-file').textContent = '';
+            document.getElementById('thesis-title').value = '';
+            document.getElementById('upload-modal').classList.remove('hidden');
+            document.getElementById('file-input').onchange = (e) => {
+                if (e.target.files[0]) {
+                    currentFile = e.target.files[0];
+                    document.getElementById('selected-file').innerHTML = `<span class="text-emerald-600">${currentFile.name}</span>`;
+                }
+            };
+        }
+
+        function hideUploadModal() { 
+            document.getElementById('upload-modal').classList.add('hidden'); 
+        }
+
+        function submitThesis() {
+            const title = document.getElementById('thesis-title').value.trim();
+            if (!title || !currentFile) return alert("Please provide a thesis title and select a file.");
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const fileData = e.target.result; // Base64 data URL
+                const newSubmission = {
+                    id: Date.now(),
+                    studentUsername: currentUser.username,
+                    studentName: currentUser.name,
+                    section: currentUser.section,
+                    institute: currentUser.institute,
+                    title: title,
+                    fileName: currentFile.name,
+                    fileData: fileData, // Store the file data
+                    date: new Date().toLocaleString('en-PH'),
+                    feedback: "",
+                    score: null
+                };
+                submissions.unshift(newSubmission);
+                saveData();
+                hideUploadModal();
+                renderStudentDashboard();
+                alert("✅ Thesis submitted successfully!");
+            };
+            reader.readAsDataURL(currentFile); // Read file as base64
+        }
+
+        let editingIndex = null;
+        function openFeedbackModal(index) {
+            editingIndex = index;
+            const sub = submissions[index];
+            document.getElementById('modal-student-info').innerHTML = `<strong>${sub.studentName}</strong> — ${sub.section} — ${sub.institute} — ${sub.title}`;
+            document.getElementById('feedback-text').value = sub.feedback || '';
+            document.getElementById('score-input').value = sub.score || 85;
+            document.getElementById('feedback-modal').classList.remove('hidden');
+        }
+
+        function hideFeedbackModal() { 
+            document.getElementById('feedback-modal').classList.add('hidden'); 
+        }
+
+        function saveFeedback() {
+            if (editingIndex === null) return;
+            submissions[editingIndex].feedback = document.getElementById('feedback-text').value.trim();
+            submissions[editingIndex].score = parseInt(document.getElementById('score-input').value);
+            saveData();
+            hideFeedbackModal();
+            renderAdminDashboard(document.getElementById('admin-search').value);
+            renderStudentDashboard();
+            alert("✅ Feedback and score have been saved!");
+        }
+
+        function renderAdminDashboard(search = '') {
+            let filtered = submissions;
+            if (search) {
+                search = search.toLowerCase();
+                filtered = filtered.filter(s => s.studentName.toLowerCase().includes(search) || s.title.toLowerCase().includes(search));
+            }
+            const tbody = document.getElementById('admin-table');
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-8 py-20 text-center text-slate-400">No submissions found.</td></tr>`;
+                return;
+            }
+            filtered.forEach(sub => {
+                const index = submissions.findIndex(s => s.id === sub.id);
+                const row = document.createElement('tr');
+                row.className = "table-row";
+                row.innerHTML = `
+                    <td class="px-8 py-6 font-medium">${sub.studentName}</td>
+                    <td class="px-8 py-6">${sub.section}</td>
+                    <td class="px-8 py-6"><span class="bg-blue-100 text-blue-700 px-4 py-1 rounded-3xl text-sm">${sub.institute}</span></td>
+                    <td class="px-8 py-6">${sub.title}</td>
+                    <td class="px-8 py-6 text-slate-500">${sub.date}</td>
+                    <td class="px-8 py-6 text-center font-semibold">${sub.score || '—'}</td>
+                    <td class="px-8 py-6 text-center" style="display: flex; flex-direction: column; gap: 0.5rem; align-items: center; padding: 0.5rem !important;">
+                        <button onclick="previewFile(${JSON.stringify(sub).replace(/"/g, '&quot;')}); event.stopImmediatePropagation();" class="text-blue-600 hover:text-blue-700" style="width: 100%; padding: 8px !important; font-size: 11px !important; min-height: 36px; display: flex; align-items: center; justify-content: center; gap: 0.3rem; background: #eff6ff; border-radius: 8px; border: 1px solid #bfdbfe;"><i class="fas fa-eye" style="font-size: 10px;"></i> View</button>
+                        <button onclick="deleteSubmission(${index}); event.stopImmediatePropagation();" class="text-red-500 hover:text-red-600" style="width: 100%; padding: 8px !important; font-size: 11px !important; min-height: 36px; display: flex; align-items: center; justify-content: center; gap: 0.3rem; background: #fef2f2; border-radius: 8px; border: 1px solid #fecaca;"><i class="fas fa-trash" style="font-size: 10px;"></i> Delete</button>
+                        <button onclick="openFeedbackModal(${index}); event.stopImmediatePropagation();" style="width: 100%; background: #1e40af !important; color: white; padding: 8px !important; font-size: 11px !important; min-height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 0.3rem;">${sub.feedback ? '<i class="fas fa-edit"></i> Edit' : '<i class="fas fa-comment"></i> Feedback'}</button>
+                    </td>
+                `;
+                row.onclick = () => showDetailModal(index);
+                tbody.appendChild(row);
+            });
+        }
+
+        function filterAdminTable() {
+            renderAdminDashboard(document.getElementById('admin-search').value);
+        }
+
+        function deleteSubmission(index) {
+            if (confirm("Are you sure you want to permanently delete this submission?")) {
+                submissions.splice(index, 1);
+                saveData();
+                renderStudentDashboard();
+                renderAdminDashboard(document.getElementById('admin-search').value);
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('student-dashboard').classList.add('hidden');
+            document.getElementById('admin-dashboard').classList.add('hidden');
+            document.getElementById('auth-page').classList.remove('hidden');
+        }
+
+        window.onload = () => {
+            if (!users.find(u => u.username === "admin")) {
+                users.push({ username: "admin", password: "admin123", role: "admin", name: "Rico Barla-an" });
+                saveData();
+            }
+            console.log("%c✅ Thesis Checker - Complete with Long Feedback Wrapping Fix", "color:#1e40af; font-weight:bold");
+
+            // Register Service Worker for PWA (Offline Support & Phone Installation)
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(registration => {
+                        console.log('✅ Service Worker registered successfully - App can be installed on your phone!');
+                    })
+                    .catch(error => {
+                        console.log('Service Worker registration failed:', error);
+                    });
+            }
+        };
+    </script>
+</body>
+</html>
